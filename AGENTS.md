@@ -12,7 +12,7 @@ or the package: the user provides them.
 ## Layout
 
 - `extern/syndicatfx`: upstream SyndicatFX, a submodule. Never edited in place.
-- `patches/`: the four numbered patches for `extern/syndicatfx`, applied by
+- `patches/`: the five numbered patches for `extern/syndicatfx`, applied by
   `tools/apply-patches.sh` (in `tools/`, not `waterbox/`).
 - `tools/setup-i386-toolchain.sh`: fetches and builds the i386 toolchain into
   `build/i386tc`.

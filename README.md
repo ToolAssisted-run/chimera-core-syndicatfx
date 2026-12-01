@@ -6,7 +6,7 @@ the original game's code, as a [Chimera](https://github.com/ToolAssisted-run/chi
 briefings, team selection and the missions - stepped one pass of its loop at a time in miniBox's sandbox,
 packaged as `syndicatfx.chimeraCore`.
 
-**Built on upstream SyndicatFX with four small patches**, and **translated, not rewritten**: SyndicatFX is
+**Built on upstream SyndicatFX with five small patches**, and **translated, not rewritten**: SyndicatFX is
 the original `MAIN.EXE` as i386 assembly plus a C library layer, which only builds for 32-bit x86, while
 Chimera's cores are x86-64. The core builds SyndicatFX as one static i386 ELF (musl, and an SDL2 shim of its
 own in place of SDL, and a small OpenAL of its own) and translates that ELF's machine code to portable C
@@ -67,6 +67,10 @@ pointers staying 32-bit. Nothing of the game is reimplemented by hand.
   card is done. The patch restores that.
 - `patches/0004`: the music as the original plays it (above): `InitMIDI` and the `BFMidi*` functions as
   `ASM_InitMIDI` (0x3B5B0) and the routines after it, on the core's AIL/32 layer and the game's driver.
+- `patches/0005`: the enemy agents' order search (`CPGetObjective`, 0x16E40) ended at 0x9C632, where the order
+  list ends in `MAIN.EXE`. SyndicatFX has the list at another address, so an enemy squad with no free order
+  got one from outside the list (in Pacific Rim the enemy agents stood still). The patch ends the search at
+  the end of the list, so the original's second pass and its default order are reached again.
 
 ## Using it in Chimera
 

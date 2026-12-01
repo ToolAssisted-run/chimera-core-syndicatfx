@@ -134,7 +134,7 @@ make -C waterbox -f guest.mk MB=<minibox> -j"$(nproc)"
 Either makefile, on its first run, goes through these stages
 (`waterbox/sources.mk`):
 
-1. **Patches.** `patches/` holds four numbered patches for
+1. **Patches.** `patches/` holds five numbered patches for
    `extern/syndicatfx`. `tools/apply-patches.sh` applies them
    (`build/patches.stamp` records that it ran). The script takes the series as
    a whole: a clean submodule tree gets every patch, and a tree with any
