@@ -33,6 +33,25 @@ pointers staying 32-bit. Nothing of the game is reimplemented by hand.
   left and right buttons; the keys are the PC keyboard's
   (letters and digits for the company and agent names and the agent keys, F1-F12, arrows, Esc, Enter,
   Space and the rest).
+- **Scrolling a mission with the pointer works as in the game itself, which needs the pointer on an exact
+  row or column to scroll down or right** (Chimera issue 708). A mission is drawn in the game's 640x480 mode:
+  a 640x400 view of the map, rows 40 to 439 of the picture, with a black band above and below it. The game
+  scrolls the map while the pointer is on the edge of the view, but its check (`scroll_map`, 0x1E400 in
+  `MAIN.EXE`) looks for the exact edge values of its 320x200 mode, where every position is doubled: column
+  638 and row 398, never 639 or 399. SyndicatFX's 640x480 mode passes the pointer through as it is
+  (`src/mouse.c`), so in the picture the map scrolls:
+  - left with the pointer in column 0, and up anywhere in rows 0 to 40;
+  - right only in column 638, the second column from the right edge. Column 639 does not scroll;
+  - down only in row 438, the second-to-last row of the view. Row 439 and the black band below do not
+    scroll.
+
+  To scroll down or right, put the pointer on that row or column and keep it there. In TAStudio or a
+  script, that is a Mouse Position Y from 59802 to 59938 (row 438) and a Mouse Position X from 65332 to
+  65433 (column 638). Playing live, the row and the column are one screen pixel wide at 1x window size,
+  two at 2x, and so on. Chimera's Capture Mouse keeps the pointer one pixel inside the picture: at some
+  window sizes that lands on column 638, but never on row 438. No key can do it instead: the game also
+  scrolls with the keypad's 8, 4, 6 and 2, and the core has no keys for those. The core keeps the game's
+  behaviour as it is.
 - **Settings**: the language (English, French, Italian - the original's `-c`): the menus from SyndicatFX's
   translations, the briefings from the CD's own sets. The sound card: the Sound Blaster (the default, the
   only card the game supports) or none (the original's `-s`).
