@@ -282,6 +282,11 @@ the game's files the gate goes on:
 - `properties:table`, `properties:poke-freeze`: the property table holds to
   Chimera's `docs/game-cores.md`, a poke changes the run, a freeze holds.
 - `package`: the package builds twice to the same bytes.
+- `turbo-states`: with `CHIMERA_ROOT` naming a built Chimera checkout,
+  Chimera's turbo states check (`chimera-run --check-turbo-states`): a
+  project of 600 idle steps of the intro, and states stored at steps 200,
+  400 and 600 with the steps drawn and not drawn, as a Turbo seek runs
+  them, must be the same bytes. Without `CHIMERA_ROOT` it is skipped.
 
 Note that the `declarations:wire` check runs `tables.py`, which rewrites the
 three generated files in place. If `git status` shows them changed after a

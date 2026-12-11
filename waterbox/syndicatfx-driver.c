@@ -2,6 +2,7 @@
 #include "syndicatfx-driver.h"
 #include "sfx-machine.h"
 #include "game-state.h"
+#include <emulibc.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,7 +20,7 @@ static uint8_t buttons[SFX_BUTTON_COUNT];
 static uint64_t packed;   /* FrameAdvance's first 64 buttons, ORed in for that step only */
 static int32_t axes[SFX_AXIS_COUNT] = {32768, 32768};
 static HcInput input;
-static int rendering = 1, have_video, ended;
+static int ended;
 /* Every picture the core gives is 640x480, a mission's size, so the picture
  * keeps one size all the time (owner, 2026-11-26). A menu's 320x200 picture is
  * scaled up to it: each pixel is 2 wide, and its rows are 2 or 3 high in turn
@@ -27,7 +28,13 @@ static int rendering = 1, have_video, ended;
  * picture changes: the game still runs its menus at 320x200 (-S below). */
 #define OUT_W 640
 #define OUT_H 480
-static uint32_t bgra[OUT_W * OUT_H];
+/* The picture handed out and the drawing switch are in no savestate
+ * (ECL_INVISIBLE): a Turbo seek runs frames without drawing them and stores
+ * states on the way, and each must be the same bytes as a state stored after
+ * the same frames drawn. Every frame drawn writes the whole picture again and
+ * nothing reads it back, so it is only output. */
+ECL_INVISIBLE static uint32_t bgra[OUT_W * OUT_H];
+ECL_INVISIBLE static int rendering = 1;
 static const int16_t *audio = (const int16_t *)bgra;   /* the last step's sound (none before a step) */
 static int audio_n;
 static char errbuf[256];
@@ -74,7 +81,7 @@ int drv_init(const char *language, int sound, char *err, size_t errlen)
     argv[2] = arg;
     if (sfx_init(files, nfiles, sound ? 4 : 5, argv) < 0) { snprintf(err, errlen, "%s", sfx_error()); return -1; }
     memset(&input, 0, sizeof input); memset(buttons, 0, sizeof buttons);
-    have_video = 0; ended = 0; audio_n = 0;
+    ended = 0; audio_n = 0;
     gamestate_from_game(0);
     return 0;
 }
@@ -120,7 +127,6 @@ void drv_step(void)
                 for (int x = 0; x < OUT_W; x++) dst[x] = pal[src[x * v->w / OUT_W]];
             }
         }
-        have_video = 1;
     }
 }
 

@@ -9,6 +9,8 @@
 #   - ask for the game's stack as a stack (MAP_STACK)
 #   - make the Sound Blaster's sound (the default), and none without a card, playing the same game
 #   - package deterministically
+#   - store a state on a step not drawn that is the one stored on it drawn (Chimera's turbo states
+#     check; with CHIMERA_ROOT)
 # Every comparison is shown to have teeth: a run with other input must differ.
 #
 # The game is the user's Syndicate Plus CD, never in the repository: the gate takes SYNDICAT\DATA from
@@ -228,6 +230,35 @@ if sh "$here/build-package.sh" -m "$mb" -o "$work/pkg1" > "$work/pkg1.log" 2>&1 
 	report "package" PASS "$(grep 'package sha1' "$work/pkg1.log"), the same twice"
 else
 	report "package" FAIL "see build/gate/pkg*.log"
+fi
+
+# ------------------------------------------------------------------ 8. a Turbo seek's states
+# a Turbo seek runs frames without drawing them and stores states on the way:
+# each must be the same bytes as a state stored after the same frames drawn
+# (the picture handed out is in no state). Chimera's check, on 600 idle steps
+# of the intro, needs CHIMERA_ROOT.
+crun="${CHIMERA_ROOT:-}/build/meson-linux/chimera-run"
+if [ -n "${CHIMERA_ROOT:-}" ] && [ -x "$crun" ]; then
+	wd="$(workdir turbo '{"language":"English"}' 1)"
+	fw="$(python3 - "$here/waterbox.config" "$wd" "$work/turbo-idle.txt" <<'PY'
+import json, sys
+cfg = json.load(open(sys.argv[1]))
+axes, buttons = [a["name"] for a in cfg["input"]["axes"]], cfg["input"]["buttons"]
+row = "|" + "".join("32768," for _ in axes) + "." * len(buttons) + "|\n"
+open(sys.argv[3], "w").write("[Input]\nLogKey:#" + "".join(n + "|" for n in axes + buttons) + "\n" + row * 600 + "[/Input]\n")
+print(" ".join("--firmware %s=%s/%s" % (f["id"], sys.argv[2], f["name"]) for f in cfg["firmware"]))
+PY
+)"
+	"$crun" --new-project "$work/turbo.chimeraProject" "$work/pkg1/syndicatfx.chimeraCore" --movie "$work/turbo-idle.txt" \
+		--settings '{"language":"English"}' $fw > "$work/turbo.log" 2>&1 &&
+	"$crun" --project "$work/turbo.chimeraProject" "$work/pkg1/syndicatfx.chimeraCore" $fw --check-turbo-states 200,400,600 >> "$work/turbo.log" 2>&1
+	if [ $? -eq 0 ] && [ "$(grep -c ': the same' "$work/turbo.log")" = 3 ]; then
+		report "turbo-states" PASS "states stored at steps 200, 400 and 600 of the intro are the same bytes drawn or not"
+	else
+		report "turbo-states" FAIL "$(grep -q '^turbo-states ' "$work/turbo.log" || tail -1 "$work/turbo.log")$(grep '^turbo-states ' "$work/turbo.log" | grep -v ': the same' | head -4 | tr '\n' ' ')(build/gate/turbo.log)"
+	fi
+else
+	report "turbo-states" SKIP "needs CHIMERA_ROOT with build/meson-linux/chimera-run"
 fi
 
 echo
